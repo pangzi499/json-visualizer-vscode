@@ -1,6 +1,6 @@
 {
   "name": "json-visualizer-vscode",
-  "displayName": "JSON Visualizer",
+  "displayName": "JSON Visualizer: Graph, Table & jq",
   "description": "Format, visualize (Graph & Table views), and query JSON / JSONL files with jq directly inside VS Code.",
   "version": "0.1.0",
   "publisher": "Some-Unknown-Publisher",
@@ -121,7 +121,7 @@
     "customEditors": [
       {
         "viewType": "jsonVisualizer.customEditor",
-        "displayName": "JSON Visualizer",
+        "displayName": "JSON Visualizer: Graph, Table & jq",
         "priority": "option",
         "selector": [
           {
