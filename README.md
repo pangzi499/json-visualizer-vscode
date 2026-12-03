@@ -34,6 +34,7 @@ Format, visualize (**Graph** & **Table** views), and query **JSON** and **JSONL 
   - **Right-click** any column header to **Hide**, **Move to Front**, **Show All Columns**, or **Reset**.
   - Click **Columns** in the table bar to search, toggle visibility, pin, or drag-reorder columns in bulk.
 - **Nested Drill-Down & Copy**: Click nested `{...}` / `[...]` pills to drill down with breadcrumbs; double-click any cell to copy its value.
+- **Export to CSV**: Click **CSV** in the table bar to **Save as `.csv`** (Excel-friendly UTF-8 BOM), **Open CSV in Tab**, or **Copy CSV** — preserving your visible columns, custom column order, filter, and sort.
 
 ### 3. Built-in `jq` Querying (CLI + Bundled WASM Fallback)
 ![jq Query Bar](assets/screenshot-jq.png)

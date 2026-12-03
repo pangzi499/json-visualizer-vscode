@@ -328,8 +328,21 @@ export const App: React.FC = () => {
             data={parsed.data}
             jsonlLines={parsed.jsonlLines}
             searchQuery={deferredSearchQuery}
+            fileName={fileName}
             onSelectPath={handleSelectPath}
             onCopyValue={(val) => handleCopyText(serializeValueForCopy(val))}
+            onCopyCsv={(csv) => handleCopyText(csv)}
+            onOpenCsvInEditor={(csv) =>
+              vscode.postMessage({ type: 'openInNewEditor', content: csv, language: 'csv' })
+            }
+            onSaveCsv={(csv, defaultFileName) =>
+              vscode.postMessage({
+                type: 'saveFile',
+                content: csv,
+                defaultFileName,
+                addUtf8Bom: true,
+              })
+            }
           />
         )}
       </div>

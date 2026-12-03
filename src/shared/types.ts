@@ -71,5 +71,6 @@ export type WebviewToExtMessage =
       format: DocFormat;
       slurp: boolean;
     }
-  | { type: 'openInNewEditor'; content: string; language: 'json' | 'jsonl' }
+  | { type: 'openInNewEditor'; content: string; language: 'json' | 'jsonl' | 'csv' }
+  | { type: 'saveFile'; content: string; defaultFileName: string; addUtf8Bom?: boolean }
   | { type: 'copyToClipboard'; text: string };

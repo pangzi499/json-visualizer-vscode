@@ -2,7 +2,7 @@
   "name": "json-visualizer-vscode",
   "displayName": "JSON Visualizer: Graph, Table & jq",
   "description": "Format, visualize (Graph & Table views), and query JSON / JSONL files with jq directly inside VS Code.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "Some-Unknown-Publisher",
   "license": "MIT",
   "icon": "assets/icon.png",

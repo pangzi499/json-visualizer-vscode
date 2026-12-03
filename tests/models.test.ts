@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { exportTableToCsv } from '../src/shared/csv';
 import { buildGraphModel } from '../src/shared/graphModel';
 import {
   buildPagedTableModel,
@@ -141,5 +142,22 @@ describe('buildTableModel', () => {
       new Set(['_version']),
     );
     expect(visible).toEqual(['name', 'id', 'created_at', 'extra']);
+  });
+
+  it('exports table to RFC 4180 CSV respecting column order, hidden columns, and escaping', () => {
+    const rows = [
+      { id: 1, name: 'Hello, "World"', note: 'line1\nline2', tags: ['a', 'b'], _version: 'v1' },
+      { id: 2, name: 'Plain', note: null, tags: [], _version: 'v2' },
+    ];
+    const csv = exportTableToCsv(rows, '$', {
+      columnOrder: ['name', 'id', 'note', 'tags', '_version'],
+      hiddenColumns: new Set(['_version']),
+      sortCol: 'id',
+      sortDir: 'desc',
+    });
+    const lines = csv.split('\r\n');
+    expect(lines[0]).toBe('name,id,note,tags');
+    expect(lines[1]).toBe('Plain,2,,[]');
+    expect(csv).toContain('"Hello, ""World""",1,"line1\nline2","[""a"",""b""]"');
   });
 });

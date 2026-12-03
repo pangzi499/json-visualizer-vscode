@@ -6,13 +6,17 @@ import {
   ChevronLeft,
   ChevronRight,
   Columns3,
+  Copy,
   CornerDownRight,
+  Download,
+  ExternalLink,
   Eye,
   EyeOff,
   GripVertical,
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
+import { exportTableToCsv } from '../../shared/csv';
 import {
   buildPagedTableModel,
   computeOrderedColumns,
@@ -28,8 +32,12 @@ interface TableViewProps {
   data: unknown;
   jsonlLines?: number[];
   searchQuery: string;
+  fileName?: string;
   onSelectPath: (path: string, value?: unknown) => void;
   onCopyValue?: (value: unknown) => void;
+  onCopyCsv?: (csv: string) => void;
+  onOpenCsvInEditor?: (csv: string) => void;
+  onSaveCsv?: (csv: string, defaultFileName: string) => void;
 }
 
 type SortDir = 'asc' | 'desc' | null;
@@ -46,8 +54,12 @@ export const TableView: React.FC<TableViewProps> = ({
   data,
   jsonlLines,
   searchQuery,
+  fileName,
   onSelectPath,
   onCopyValue,
+  onCopyCsv,
+  onOpenCsvInEditor,
+  onSaveCsv,
 }) => {
   const smartTarget = useMemo(() => findSmartTableTarget(data), [data]);
   const tableCandidates = useMemo(() => listTableCandidates(data), [data]);
@@ -65,12 +77,14 @@ export const TableView: React.FC<TableViewProps> = ({
   const [columnOrder, setColumnOrder] = useState<string[]>([]);
   const [hiddenColumns, setHiddenColumns] = useState<Set<string>>(() => new Set());
   const [colMenuOpen, setColMenuOpen] = useState(false);
+  const [csvMenuOpen, setCsvMenuOpen] = useState(false);
   const [colSearch, setColSearch] = useState('');
   const [headerCtxMenu, setHeaderCtxMenu] = useState<HeaderContextMenu | null>(null);
   const [dragCol, setDragCol] = useState<string | null>(null);
   const [dragOverCol, setDragOverCol] = useState<string | null>(null);
 
   const colMenuRef = useRef<HTMLDivElement>(null);
+  const csvMenuRef = useRef<HTMLDivElement>(null);
   const ctxMenuRef = useRef<HTMLDivElement>(null);
 
   // Auto-focus the best tabular node when root data changes
@@ -97,11 +111,14 @@ export const TableView: React.FC<TableViewProps> = ({
 
   // Close popovers on outside click or Escape
   useEffect(() => {
-    if (!colMenuOpen && !headerCtxMenu) return;
+    if (!colMenuOpen && !csvMenuOpen && !headerCtxMenu) return;
     const onMouseDown = (e: MouseEvent) => {
       const target = e.target as Node;
       if (colMenuOpen && colMenuRef.current && !colMenuRef.current.contains(target)) {
         setColMenuOpen(false);
+      }
+      if (csvMenuOpen && csvMenuRef.current && !csvMenuRef.current.contains(target)) {
+        setCsvMenuOpen(false);
       }
       if (headerCtxMenu && ctxMenuRef.current && !ctxMenuRef.current.contains(target)) {
         setHeaderCtxMenu(null);
@@ -110,6 +127,7 @@ export const TableView: React.FC<TableViewProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setColMenuOpen(false);
+        setCsvMenuOpen(false);
         setHeaderCtxMenu(null);
       }
     };
@@ -119,7 +137,7 @@ export const TableView: React.FC<TableViewProps> = ({
       window.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [colMenuOpen, headerCtxMenu]);
+  }, [colMenuOpen, csvMenuOpen, headerCtxMenu]);
 
   useEffect(() => {
     setPage(0);
@@ -230,6 +248,21 @@ export const TableView: React.FC<TableViewProps> = ({
     const x = Math.min(e.clientX, Math.max(8, window.innerWidth - menuWidth - 8));
     const y = Math.min(e.clientY, Math.max(8, window.innerHeight - menuHeight - 8));
     setHeaderCtxMenu({ x, y, col });
+  };
+
+  const buildCurrentCsv = () =>
+    exportTableToCsv(resolved.value, resolved.path, {
+      jsonlLines: drillSegments.length === 0 ? jsonlLines : undefined,
+      searchQuery,
+      sortCol,
+      sortDir,
+      columnOrder,
+      hiddenColumns,
+    });
+
+  const getDefaultCsvFileName = () => {
+    const base = (fileName || 'export').replace(/\.(json|jsonl|ndjson|jsonc)$/i, '');
+    return `${base}.csv`;
   };
 
   const handleDrill = (rowIndex: number, col: string, drillSegment?: string | number) => {
@@ -412,6 +445,57 @@ export const TableView: React.FC<TableViewProps> = ({
               )}
             </div>
           )}
+
+          <div className="jv-menu-wrap" ref={csvMenuRef}>
+            <button
+              type="button"
+              className={`jv-btn ${csvMenuOpen ? 'active' : ''}`}
+              disabled={visibleColumns.length === 0 || model.totalFilteredRows === 0}
+              onClick={() => setCsvMenuOpen((v) => !v)}
+              title="Export current table (visible columns, order, filter & sort) to CSV"
+            >
+              <Download size={13} />
+              <span className="jv-label">CSV</span>
+            </button>
+
+            {csvMenuOpen && (
+              <div className="jv-menu" style={{ left: 'auto', right: 0 }} role="menu">
+                <button
+                  type="button"
+                  className="jv-menu-item"
+                  onClick={() => {
+                    setCsvMenuOpen(false);
+                    onSaveCsv?.(buildCurrentCsv(), getDefaultCsvFileName());
+                  }}
+                >
+                  <Download size={13} />
+                  <span>Save as .csv</span>
+                </button>
+                <button
+                  type="button"
+                  className="jv-menu-item"
+                  onClick={() => {
+                    setCsvMenuOpen(false);
+                    onOpenCsvInEditor?.(buildCurrentCsv());
+                  }}
+                >
+                  <ExternalLink size={13} />
+                  <span>Open CSV in Tab</span>
+                </button>
+                <button
+                  type="button"
+                  className="jv-menu-item"
+                  onClick={() => {
+                    setCsvMenuOpen(false);
+                    onCopyCsv?.(buildCurrentCsv());
+                  }}
+                >
+                  <Copy size={13} />
+                  <span>Copy CSV</span>
+                </button>
+              </div>
+            )}
+          </div>
 
           <span className="jv-meta-pill">
             {model.totalFilteredRows} rows · {visibleColumns.length} cols

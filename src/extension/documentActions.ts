@@ -160,6 +160,29 @@ export async function handleWebviewMessage(
       });
       return;
     }
+    case 'saveFile': {
+      const doc = getDocument();
+      const baseDir =
+        doc && doc.uri.scheme === 'file' ? path.dirname(doc.uri.fsPath) : undefined;
+      const defaultUri = baseDir
+        ? vscode.Uri.file(path.join(baseDir, message.defaultFileName))
+        : undefined;
+      const targetUri = await vscode.window.showSaveDialog({
+        defaultUri,
+        filters: { 'CSV Files': ['csv'], 'All Files': ['*'] },
+        saveLabel: 'Export CSV',
+      });
+      if (!targetUri) return;
+      const payload = message.addUtf8Bom ? `\uFEFF${message.content}` : message.content;
+      await vscode.workspace.fs.writeFile(targetUri, Buffer.from(payload, 'utf8'));
+      const toast: ExtToWebviewMessage = {
+        type: 'toast',
+        level: 'info',
+        message: `Saved ${path.basename(targetUri.fsPath)}`,
+      };
+      await webview.postMessage(toast);
+      return;
+    }
     case 'copyToClipboard': {
       await vscode.env.clipboard.writeText(message.text);
       const toast: ExtToWebviewMessage = {

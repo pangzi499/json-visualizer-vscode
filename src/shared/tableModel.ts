@@ -1,6 +1,8 @@
 import { formatPathSegment } from './parser';
 import { formatPrimitivePreview, getJsonType, type JsonValueType } from './graphModel';
 
+export { formatPathSegment };
+
 export interface TableCell {
   key: string;
   path: string;

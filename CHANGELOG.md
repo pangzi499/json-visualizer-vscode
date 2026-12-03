@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2 - 2026-12-03
+
+### Added
+- **Table to CSV Export**: Added a **CSV** menu in Table View supporting **Save as `.csv`** (UTF-8 with BOM for Excel compatibility), **Open CSV in Tab**, and **Copy CSV**, respecting active Smart Focus / drill-down, visible columns, custom column order, search filter, and sort order.
+
 ## 0.1.1 - 2026-12-03
 
 ### Added
