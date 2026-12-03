@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 - 2026-12-03
+
+### Added
+- **VS Code Interactive Walkthrough**: Added built-in **Get Started with JSON Visualizer** walkthrough (`Welcome: Open Walkthrough...`) with visual step-by-step guidance.
+- **Visual Documentation**: Added real Graph, Table, and `jq` screenshots and a Quick Start guide to `README.md`.
+
 ## 0.1.0 - 2026-12-03
 
 ### Added

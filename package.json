@@ -2,7 +2,7 @@
   "name": "json-visualizer-vscode",
   "displayName": "JSON Visualizer: Graph, Table & jq",
   "description": "Format, visualize (Graph & Table views), and query JSON / JSONL files with jq directly inside VS Code.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "Some-Unknown-Publisher",
   "license": "MIT",
   "icon": "assets/icon.png",
@@ -132,6 +132,51 @@
           },
           {
             "filenamePattern": "*.ndjson"
+          }
+        ]
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "jsonVisualizer.gettingStarted",
+        "title": "Get Started with JSON Visualizer",
+        "description": "Learn how to inspect JSON & JSONL files with Graph view, Table view, and jq queries.",
+        "steps": [
+          {
+            "id": "openPreview",
+            "title": "Open Side-by-Side Preview",
+            "description": "Open any `.json`, `.jsonl`, or `.ndjson` file, then click the tree icon in the top-right editor toolbar — or right-click a file and choose **Open With... -> JSON Visualizer**.\n[Open Preview](command:jsonVisualizer.openPreview)",
+            "media": {
+              "image": "assets/screenshot-graph.png",
+              "altText": "JSON Visualizer Graph View"
+            }
+          },
+          {
+            "id": "exploreGraph",
+            "title": "Explore & Focus in Graph View",
+            "description": "Click any node to center and spotlight its path while dimming unrelated objects. Press `Esc` or click the background to reset. Press `/` to search keys and values across the tree.",
+            "media": {
+              "image": "assets/screenshot-graph.png",
+              "altText": "Graph view spotlight focus"
+            }
+          },
+          {
+            "id": "inspectTable",
+            "title": "Inspect Data in Table View",
+            "description": "Switch to **Table** mode to view arrays and JSONL logs as a sortable grid. Smart Focus automatically drills into nested datasets like `$.data` or `$.hits.hits`. Drag column headers to reorder, right-click headers to hide or pin columns, or use the **Columns** popover.",
+            "media": {
+              "image": "assets/screenshot-table.png",
+              "altText": "Table view with Smart Focus and column manager"
+            }
+          },
+          {
+            "id": "queryWithJq",
+            "title": "Filter & Transform with jq",
+            "description": "Press `Cmd+J` (macOS) or `Ctrl+J` (Windows/Linux) to toggle the `jq` bar. Uses your local `jq` CLI automatically and falls back to bundled WebAssembly `jq` when not installed. Enable **Slurp (-s)** to aggregate JSONL files.\n[Query with jq](command:jsonVisualizer.runJq)",
+            "media": {
+              "image": "assets/screenshot-jq.png",
+              "altText": "Built-in jq query bar and live filtered table"
+            }
           }
         ]
       }
