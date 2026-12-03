@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.1.0 - 2026-12-03
+
+### Added
+- **Graph View**: Interactive node-link tree visualization with collapsible subtrees, click-to-focus spotlight, minimap, search match navigation, and pagination for large files.
+- **Table View**: Automatic smart focus on nested tabular data (e.g. `$.data`, `$[0].data`, `$.hits.hits`), column sorting, drag-and-drop column reordering, right-click header context menu (`Hide`, `Move to Front`, `Show All`, `Reset`), `Columns` manager popover, breadcrumb drill-down, and lazy paged rendering.
+- **Format & Transform**: Format (pretty-print), Minify, Sort Keys, and JSON Array ↔ JSONL conversion directly in VS Code.
+- **jq Querying**: Built-in `jq` bar (`Cmd/Ctrl + J`) with automatic native `jq` CLI detection (including macOS Homebrew / system paths, Linux, and Windows) and zero-dependency bundled WebAssembly (`jq-web`) fallback, plus Slurp (`-s`) support for JSONL.
+- **JSON & JSONL / NDJSON Support**: Automatic format detection, line-level error recovery for JSONL, and click-to-jump bi-directional source navigation.
+- **Two Ways to Open**: Side-by-side live preview panel and optional Custom Editor (`Open With... -> JSON Visualizer`).

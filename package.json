@@ -1,0 +1,197 @@
+{
+  "name": "json-visualizer-vscode",
+  "displayName": "JSON Visualizer",
+  "description": "Format, visualize (Graph & Table views), and query JSON / JSONL files with jq directly inside VS Code.",
+  "version": "0.1.0",
+  "publisher": "Some-Unknown-Publisher",
+  "license": "MIT",
+  "icon": "assets/icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Visualization",
+    "Formatters",
+    "Other"
+  ],
+  "keywords": [
+    "json",
+    "jsonl",
+    "ndjson",
+    "graph",
+    "table",
+    "jq",
+    "visualize",
+    "format"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onCommand:jsonVisualizer.openPreview",
+    "onCommand:jsonVisualizer.formatDocument",
+    "onCommand:jsonVisualizer.minifyDocument",
+    "onCommand:jsonVisualizer.runJq",
+    "onCustomEditor:jsonVisualizer.customEditor"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "jsonl",
+        "aliases": [
+          "JSON Lines",
+          "JSONL",
+          "NDJSON"
+        ],
+        "extensions": [
+          ".jsonl",
+          ".ndjson"
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "jsonVisualizer.openPreview",
+        "title": "Open Preview (Graph & Table)",
+        "category": "JSON Visualizer",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "jsonVisualizer.formatDocument",
+        "title": "Format JSON / JSONL",
+        "category": "JSON Visualizer",
+        "icon": "$(list-flat)"
+      },
+      {
+        "command": "jsonVisualizer.minifyDocument",
+        "title": "Minify JSON / JSONL",
+        "category": "JSON Visualizer"
+      },
+      {
+        "command": "jsonVisualizer.runJq",
+        "title": "Query with jq",
+        "category": "JSON Visualizer",
+        "icon": "$(filter)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "jsonVisualizer.openPreview",
+          "when": "resourceLangId == json || resourceLangId == jsonc || resourceLangId == jsonl || resourceExtname == .json || resourceExtname == .jsonl || resourceExtname == .ndjson",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "jsonVisualizer.openPreview",
+          "when": "resourceLangId == json || resourceLangId == jsonc || resourceLangId == jsonl || resourceExtname == .json || resourceExtname == .jsonl || resourceExtname == .ndjson",
+          "group": "jsonVisualizer@1"
+        },
+        {
+          "command": "jsonVisualizer.runJq",
+          "when": "resourceLangId == json || resourceLangId == jsonc || resourceLangId == jsonl || resourceExtname == .json || resourceExtname == .jsonl || resourceExtname == .ndjson",
+          "group": "jsonVisualizer@2"
+        },
+        {
+          "command": "jsonVisualizer.formatDocument",
+          "when": "resourceLangId == json || resourceLangId == jsonc || resourceLangId == jsonl || resourceExtname == .json || resourceExtname == .jsonl || resourceExtname == .ndjson",
+          "group": "jsonVisualizer@3"
+        },
+        {
+          "command": "jsonVisualizer.minifyDocument",
+          "when": "resourceLangId == json || resourceLangId == jsonc || resourceLangId == jsonl || resourceExtname == .json || resourceExtname == .jsonl || resourceExtname == .ndjson",
+          "group": "jsonVisualizer@4"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "jsonVisualizer.openPreview",
+          "when": "resourceExtname == .json || resourceExtname == .jsonl || resourceExtname == .ndjson",
+          "group": "navigation"
+        }
+      ]
+    },
+    "customEditors": [
+      {
+        "viewType": "jsonVisualizer.customEditor",
+        "displayName": "JSON Visualizer",
+        "priority": "option",
+        "selector": [
+          {
+            "filenamePattern": "*.json"
+          },
+          {
+            "filenamePattern": "*.jsonl"
+          },
+          {
+            "filenamePattern": "*.ndjson"
+          }
+        ]
+      }
+    ],
+    "configuration": {
+      "title": "JSON Visualizer",
+      "properties": {
+        "jsonVisualizer.jqEngine": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "cli",
+            "wasm"
+          ],
+          "default": "auto",
+          "description": "jq execution engine: 'auto' uses native jq CLI if available and falls back to bundled WASM jq."
+        },
+        "jsonVisualizer.jqPath": {
+          "type": "string",
+          "default": "jq",
+          "description": "Path to the native jq executable when using CLI or auto mode."
+        },
+        "jsonVisualizer.indentSize": {
+          "type": "number",
+          "default": 2,
+          "minimum": 1,
+          "maximum": 8,
+          "description": "Number of spaces used when formatting JSON."
+        },
+        "jsonVisualizer.defaultView": {
+          "type": "string",
+          "enum": [
+            "graph",
+            "table"
+          ],
+          "default": "graph",
+          "description": "Default visualization mode when opening the preview."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build:ext": "node esbuild.config.mjs",
+    "build:webview": "vite build",
+    "build": "npm run build:ext && npm run build:webview",
+    "watch:ext": "node esbuild.config.mjs --watch",
+    "watch:webview": "vite build --watch",
+    "compile": "tsc --noEmit && tsc -p tsconfig.webview.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "vscode:prepublish": "npm run build"
+  },
+  "dependencies": {
+    "@xyflow/react": "^12.4.4",
+    "jq-web": "^0.6.2",
+    "lucide-react": "^0.469.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@types/vscode": "^1.85.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7",
+    "vitest": "^2.1.8"
+  }
+}

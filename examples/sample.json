@@ -1,0 +1,28 @@
+{
+  "service": "json-visualizer-demo",
+  "version": "1.0.0",
+  "features": {
+    "graphView": true,
+    "tableView": true,
+    "jqSupport": {
+      "cli": true,
+      "wasmFallback": true
+    }
+  },
+  "users": [
+    {
+      "id": 101,
+      "name": "Alice Chen",
+      "role": "admin",
+      "active": true,
+      "tags": ["security", "platform"]
+    },
+    {
+      "id": 102,
+      "name": "Bob Lin",
+      "role": "analyst",
+      "active": false,
+      "tags": ["soc"]
+    }
+  ]
+}
