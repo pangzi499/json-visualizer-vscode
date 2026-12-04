@@ -73,9 +73,10 @@ export const TableView: React.FC<TableViewProps> = ({
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(50);
 
-  // Column order & visibility
+  // Column order, visibility & widths
   const [columnOrder, setColumnOrder] = useState<string[]>([]);
   const [hiddenColumns, setHiddenColumns] = useState<Set<string>>(() => new Set());
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
   const [colMenuOpen, setColMenuOpen] = useState(false);
   const [csvMenuOpen, setCsvMenuOpen] = useState(false);
   const [colSearch, setColSearch] = useState('');
@@ -86,6 +87,14 @@ export const TableView: React.FC<TableViewProps> = ({
   const colMenuRef = useRef<HTMLDivElement>(null);
   const csvMenuRef = useRef<HTMLDivElement>(null);
   const ctxMenuRef = useRef<HTMLDivElement>(null);
+  const justResizedRef = useRef(false);
+  const resizeCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      resizeCleanupRef.current?.();
+    };
+  }, []);
 
   // Auto-focus the best tabular node when root data changes
   useEffect(() => {
@@ -105,6 +114,7 @@ export const TableView: React.FC<TableViewProps> = ({
   useEffect(() => {
     setColumnOrder([]);
     setHiddenColumns(new Set());
+    setColumnWidths({});
     setHeaderCtxMenu(null);
     setColMenuOpen(false);
   }, [resolved.path]);
@@ -177,7 +187,8 @@ export const TableView: React.FC<TableViewProps> = ({
   );
 
   const hiddenCount = orderedColumns.length - visibleColumns.length;
-  const isCustomColumnState = hiddenCount > 0 || columnOrder.length > 0;
+  const isCustomColumnState =
+    hiddenCount > 0 || columnOrder.length > 0 || Object.keys(columnWidths).length > 0;
 
   const filteredPopoverColumns = useMemo(() => {
     const q = colSearch.trim().toLowerCase();
@@ -227,6 +238,61 @@ export const TableView: React.FC<TableViewProps> = ({
   const handleResetColumns = () => {
     setColumnOrder([]);
     setHiddenColumns(new Set());
+    setColumnWidths({});
+  };
+
+  const handleStartResize = (e: React.MouseEvent, col: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    resizeCleanupRef.current?.();
+    const th = (e.currentTarget as HTMLElement).closest('th');
+    if (!th) return;
+    const startX = e.clientX;
+    const startWidth = th.getBoundingClientRect().width;
+    let rafId: number | null = null;
+    let latestWidth = startWidth;
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      latestWidth = Math.max(60, Math.round(startWidth + (moveEvent.clientX - startX)));
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(() => {
+          rafId = null;
+          setColumnWidths((prev) => ({ ...prev, [col]: latestWidth }));
+        });
+      }
+    };
+
+    const cleanup = () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+      resizeCleanupRef.current = null;
+    };
+
+    const onMouseUp = () => {
+      cleanup();
+      setColumnWidths((prev) => ({ ...prev, [col]: latestWidth }));
+      justResizedRef.current = true;
+      setTimeout(() => {
+        justResizedRef.current = false;
+      }, 0);
+    };
+
+    resizeCleanupRef.current = cleanup;
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+  };
+
+  const handleResetColumnWidth = (col: string) => {
+    setColumnWidths((prev) => {
+      if (!(col in prev)) return prev;
+      const next = { ...prev };
+      delete next[col];
+      return next;
+    });
   };
 
   const handleMoveToFront = (col: string) => {
@@ -566,38 +632,59 @@ export const TableView: React.FC<TableViewProps> = ({
                 <th className="idx-col">
                   {jsonlLines && drillSegments.length === 0 ? 'Line' : '#'}
                 </th>
-                {visibleColumns.map((col) => (
-                  <th
-                    key={col}
-                    draggable
-                    className={dragOverCol === col ? 'jv-th-drag-over' : ''}
-                    onClick={() => handleSort(col)}
-                    onContextMenu={(e) => handleHeaderContextMenu(e, col)}
-                    onDragStart={() => setDragCol(col)}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      if (dragOverCol !== col) setDragOverCol(col);
-                    }}
-                    onDragLeave={() => {
-                      if (dragOverCol === col) setDragOverCol(null);
-                    }}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      handleDropColumn(col);
-                    }}
-                    onDragEnd={() => {
-                      setDragCol(null);
-                      setDragOverCol(null);
-                    }}
-                    title={`Click to sort · Drag to reorder · Right-click for column options`}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      {col}
-                      {sortCol === col && sortDir === 'asc' && <ArrowUp size={12} />}
-                      {sortCol === col && sortDir === 'desc' && <ArrowDown size={12} />}
-                    </span>
-                  </th>
-                ))}
+                {visibleColumns.map((col) => {
+                  const colWidth = columnWidths[col];
+                  const colStyle = colWidth
+                    ? { width: colWidth, minWidth: colWidth, maxWidth: colWidth }
+                    : undefined;
+                  return (
+                    <th
+                      key={col}
+                      draggable
+                      style={colStyle}
+                      className={dragOverCol === col ? 'jv-th-drag-over' : ''}
+                      onClick={() => {
+                        if (justResizedRef.current) return;
+                        handleSort(col);
+                      }}
+                      onContextMenu={(e) => handleHeaderContextMenu(e, col)}
+                      onDragStart={() => setDragCol(col)}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (dragOverCol !== col) setDragOverCol(col);
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverCol === col) setDragOverCol(null);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        handleDropColumn(col);
+                      }}
+                      onDragEnd={() => {
+                        setDragCol(null);
+                        setDragOverCol(null);
+                      }}
+                      title={`Click to sort · Drag to reorder · Drag right edge to resize · Right-click for options`}
+                    >
+                      <span className="jv-th-content">
+                        <span className="jv-th-text">{col}</span>
+                        {sortCol === col && sortDir === 'asc' && <ArrowUp size={12} />}
+                        {sortCol === col && sortDir === 'desc' && <ArrowDown size={12} />}
+                      </span>
+                      <span
+                        className="jv-col-resizer"
+                        draggable={false}
+                        onMouseDown={(e) => handleStartResize(e, col)}
+                        onClick={(e) => e.stopPropagation()}
+                        onDoubleClick={(e) => {
+                          e.stopPropagation();
+                          handleResetColumnWidth(col);
+                        }}
+                        title="Drag to resize · Double-click to reset width"
+                      />
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
@@ -615,12 +702,21 @@ export const TableView: React.FC<TableViewProps> = ({
                     </td>
                     {visibleColumns.map((col) => {
                       const cell = row.cells[col];
+                      const colWidth = columnWidths[col];
+                      const colStyle = colWidth
+                        ? { width: colWidth, minWidth: colWidth, maxWidth: colWidth }
+                        : undefined;
                       if (!cell) {
-                        return <td key={col}>—</td>;
+                        return (
+                          <td key={col} style={colStyle}>
+                            —
+                          </td>
+                        );
                       }
                       return (
                         <td
                           key={col}
+                          style={colStyle}
                           onClick={() => onSelectPath(cell.path, cell.value)}
                           onDoubleClick={() => {
                             if (onCopyValue && cell.value !== undefined) {
@@ -629,23 +725,56 @@ export const TableView: React.FC<TableViewProps> = ({
                           }}
                           title={`${cell.path}\n${cell.preview}\n(Double-click to copy)`}
                         >
-                          {cell.expandable ? (
-                            <button
-                              type="button"
-                              className="jv-expand-pill"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onSelectPath(cell.path, cell.value);
-                                handleDrill(numericRowIdx, col, cell.drillSegment);
-                              }}
-                              title={`Inspect ${cell.path}`}
-                            >
-                              <CornerDownRight size={11} />
-                              {cell.preview}
-                            </button>
-                          ) : (
-                            <span className={`jv-type-${cell.type}`}>{cell.preview}</span>
-                          )}
+                          <span className="jv-val-wrap">
+                            {cell.inlineChips && cell.inlineChips.length > 0 ? (
+                              <span
+                                className="jv-chip-list clickable"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onSelectPath(cell.path, cell.value);
+                                  handleDrill(numericRowIdx, col, cell.drillSegment);
+                                }}
+                                title={`Click to inspect ${cell.path} · Double-click cell to copy`}
+                              >
+                                {cell.inlineChips.map((chip, idx) => (
+                                  <span key={idx} className="jv-chip" title={chip}>
+                                    {chip}
+                                  </span>
+                                ))}
+                                {(cell.extraChipCount ?? 0) > 0 && (
+                                  <span className="jv-chip jv-chip-more">
+                                    +{cell.extraChipCount}
+                                  </span>
+                                )}
+                              </span>
+                            ) : cell.expandable ? (
+                              <button
+                                type="button"
+                                className="jv-expand-pill"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onSelectPath(cell.path, cell.value);
+                                  handleDrill(numericRowIdx, col, cell.drillSegment);
+                                }}
+                                title={`Inspect ${cell.path}`}
+                              >
+                                <CornerDownRight size={11} />
+                                {cell.preview}
+                              </button>
+                            ) : (
+                              <span className={`jv-val-text jv-type-${cell.type}`}>
+                                {cell.preview}
+                              </span>
+                            )}
+                            {model.kind !== 'records' && col === 'Value' && (
+                              <span
+                                className="jv-type-tag"
+                                title={`Type: ${cell.typeLabel ?? cell.type}`}
+                              >
+                                {cell.typeLabel ?? cell.type}
+                              </span>
+                            )}
+                          </span>
                         </td>
                       );
                     })}

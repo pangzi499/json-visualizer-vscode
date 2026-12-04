@@ -8,9 +8,14 @@ export interface TableCell {
   path: string;
   value: unknown;
   type: JsonValueType;
+  /** Pure-English human-readable subtype badge (e.g. "string array", "object array", "json string") */
+  typeLabel?: string;
   preview: string;
   expandable: boolean;
   drillSegment?: string | number;
+  /** Non-empty primitive arrays rendered directly as inline tag chips */
+  inlineChips?: string[];
+  extraChipCount?: number;
 }
 
 export interface TableRow {
@@ -79,6 +84,164 @@ function isExpandable(v: unknown): boolean {
   if (Array.isArray(v)) return v.length > 0;
   if (isPlainObject(v)) return Object.keys(v).length > 0;
   return false;
+}
+
+const MAX_INLINE_CHIPS = 3;
+const SUMMARY_KEYS = ['field', 'name', 'title', 'type', 'id', 'key', 'label'];
+const MAX_JSON_STRING_PROBE_LEN = 50_000;
+
+function isEmbeddedJsonString(str: string): boolean {
+  if (str.length < 2 || str.length > MAX_JSON_STRING_PROBE_LEN) return false;
+  const trimmed = str.trim();
+  if (
+    (trimmed.startsWith('{') && trimmed.endsWith('}')) ||
+    (trimmed.startsWith('[') && trimmed.endsWith(']'))
+  ) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      return parsed !== null && typeof parsed === 'object';
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+/**
+ * Computes a clean pure-English type label for UI badges:
+ * - string / number / boolean / null / json string
+ * - string array / number array / boolean array / object array / nested array / array
+ * - object / object map / array map
+ */
+export function describeValueType(value: unknown): string {
+  if (value === null) return 'null';
+  const t = typeof value;
+  if (t === 'string') {
+    return isEmbeddedJsonString(value as string) ? 'json string' : 'string';
+  }
+  if (t === 'number' || t === 'boolean') return t;
+
+  if (Array.isArray(value)) {
+    if (value.length === 0) return 'array';
+    const sampleLen = Math.min(value.length, 30);
+    let firstKind: JsonValueType | null = null;
+    for (let i = 0; i < sampleLen; i++) {
+      const k = getJsonType(value[i]);
+      if (firstKind === null) {
+        firstKind = k;
+      } else if (k !== firstKind) {
+        return 'array';
+      }
+    }
+    switch (firstKind) {
+      case 'string':
+        return 'string array';
+      case 'number':
+        return 'number array';
+      case 'boolean':
+        return 'boolean array';
+      case 'object':
+        return 'object array';
+      case 'array':
+        return 'nested array';
+      default:
+        return 'array';
+    }
+  }
+
+  if (isPlainObject(value)) {
+    const vals = Object.values(value);
+    if (vals.length >= 2) {
+      const sampleLen = Math.min(vals.length, 30);
+      let allObjects = true;
+      let allArrays = true;
+      for (let i = 0; i < sampleLen; i++) {
+        if (!isPlainObject(vals[i])) allObjects = false;
+        if (!Array.isArray(vals[i])) allArrays = false;
+        if (!allObjects && !allArrays) break;
+      }
+      if (allObjects) return 'object map';
+      if (allArrays) return 'array map';
+    }
+    return 'object';
+  }
+
+  return 'object';
+}
+
+export function isPrimitiveArray(v: unknown): v is (string | number | boolean | null)[] {
+  if (!Array.isArray(v) || v.length === 0) return false;
+  for (let i = 0; i < v.length; i++) {
+    const item = v[i];
+    if (item !== null && typeof item === 'object') return false;
+  }
+  return true;
+}
+
+function formatObjectArraySummary(arr: unknown[]): string | null {
+  if (arr.length === 0 || !isPlainObject(arr[0])) return null;
+  const first = arr[0];
+  for (const k of SUMMARY_KEYS) {
+    const val = first[k];
+    if (typeof val === 'string' && val.trim().length > 0) {
+      const clipped = val.length > 26 ? `${val.slice(0, 26)}…` : val;
+      return clipped;
+    }
+  }
+  return null;
+}
+
+function buildCellDisplay(
+  key: string,
+  path: string,
+  cellVal: unknown,
+  drillSegment?: string | number,
+  includeTypeLabel = false,
+): TableCell {
+  const type = getJsonType(cellVal);
+  const typeLabel = includeTypeLabel ? describeValueType(cellVal) : undefined;
+
+  if (isPrimitiveArray(cellVal)) {
+    const chips = cellVal.slice(0, MAX_INLINE_CHIPS).map((item) =>
+      item === null ? 'null' : String(item),
+    );
+    const extraChipCount = Math.max(0, cellVal.length - MAX_INLINE_CHIPS);
+    const joined = cellVal
+      .slice(0, 12)
+      .map((item) => (item === null ? 'null' : String(item)))
+      .join(', ');
+    return {
+      key,
+      path,
+      value: cellVal,
+      type,
+      typeLabel,
+      preview: joined.length > 100 ? `${joined.slice(0, 100)}…` : joined,
+      expandable: true,
+      drillSegment,
+      inlineChips: chips,
+      extraChipCount,
+    };
+  }
+
+  let preview = formatPrimitivePreview(cellVal, 80);
+  if (Array.isArray(cellVal) && cellVal.length > 0) {
+    const summary = formatObjectArraySummary(cellVal);
+    if (summary) {
+      preview = `[${cellVal.length}] ${summary}`;
+    }
+  }
+
+  return {
+    key,
+    path,
+    value: cellVal,
+    type,
+    typeLabel,
+    preview,
+    expandable: isExpandable(cellVal),
+    drillSegment,
+  };
 }
 
 function collectSiblingScalars(
@@ -232,15 +395,12 @@ export function buildTableModel(
           for (const col of columns) {
             if (Object.prototype.hasOwnProperty.call(item, col)) {
               const cellVal = item[col];
-              cells[col] = {
-                key: col,
-                path: formatPathSegment(rowPath, col),
-                value: cellVal,
-                type: getJsonType(cellVal),
-                preview: formatPrimitivePreview(cellVal, 80),
-                expandable: isExpandable(cellVal),
-                drillSegment: col,
-              };
+              cells[col] = buildCellDisplay(
+                col,
+                formatPathSegment(rowPath, col),
+                cellVal,
+                col,
+              );
             } else {
               cells[col] = {
                 key: col,
@@ -282,37 +442,20 @@ export function buildTableModel(
     // Array of primitives / nested arrays
     const rows: TableRow[] = value.map((item, idx) => {
       const rowPath = formatPathSegment(basePath, idx);
-      const type = getJsonType(item);
       return {
         rowKey: rowPath,
         indexLabel: jsonlLines && basePath === '$' ? `L${jsonlLines[idx] ?? idx + 1}` : String(idx),
         path: rowPath,
         lineNumber: jsonlLines && basePath === '$' ? jsonlLines[idx] : undefined,
         cells: {
-          Type: {
-            key: 'Type',
-            path: rowPath,
-            value: type,
-            type: 'string',
-            preview: type,
-            expandable: false,
-          },
-          Value: {
-            key: 'Value',
-            path: rowPath,
-            value: item,
-            type,
-            preview: formatPrimitivePreview(item, 120),
-            expandable: isExpandable(item),
-            drillSegment: idx,
-          },
+          Value: buildCellDisplay('Value', rowPath, item, idx, true),
         },
       };
     });
 
     return {
       kind: 'primitives',
-      columns: ['Type', 'Value'],
+      columns: ['Value'],
       rows,
       totalRows: rows.length,
     };
@@ -323,7 +466,6 @@ export function buildTableModel(
     const entries = Object.entries(value);
     const rows: TableRow[] = entries.map(([k, v], idx) => {
       const propPath = formatPathSegment(basePath, k);
-      const type = getJsonType(v);
       return {
         rowKey: propPath,
         indexLabel: String(idx + 1),
@@ -337,62 +479,30 @@ export function buildTableModel(
             preview: k,
             expandable: false,
           },
-          Type: {
-            key: 'Type',
-            path: propPath,
-            value: type,
-            type: 'string',
-            preview: type,
-            expandable: false,
-          },
-          Value: {
-            key: 'Value',
-            path: propPath,
-            value: v,
-            type,
-            preview: formatPrimitivePreview(v, 120),
-            expandable: isExpandable(v),
-            drillSegment: k,
-          },
+          Value: buildCellDisplay('Value', propPath, v, k, true),
         },
       };
     });
 
     return {
       kind: 'object',
-      columns: ['Key', 'Type', 'Value'],
+      columns: ['Key', 'Value'],
       rows,
       totalRows: rows.length,
     };
   }
 
   // Case 3: Scalar primitive
-  const type = getJsonType(value);
   return {
     kind: 'scalar',
-    columns: ['Type', 'Value'],
+    columns: ['Value'],
     rows: [
       {
         rowKey: basePath,
         indexLabel: '1',
         path: basePath,
         cells: {
-          Type: {
-            key: 'Type',
-            path: basePath,
-            value: type,
-            type: 'string',
-            preview: type,
-            expandable: false,
-          },
-          Value: {
-            key: 'Value',
-            path: basePath,
-            value,
-            type,
-            preview: formatPrimitivePreview(value, 200),
-            expandable: false,
-          },
+          Value: buildCellDisplay('Value', basePath, value, undefined, true),
         },
       },
     ],
@@ -402,14 +512,23 @@ export function buildTableModel(
 
 const MAX_COLUMN_SCAN_ROWS = 500;
 
-function compareRawValues(va: unknown, vb: unknown, dir: number): number {
-  if (va === vb) return 0;
-  if (va === undefined || va === null) return 1;
-  if (vb === undefined || vb === null) return -1;
-  if (typeof va === 'number' && typeof vb === 'number') {
-    return (va - vb) * dir;
+function normalizeSortableValue(v: unknown): unknown {
+  if (isPrimitiveArray(v)) {
+    return v.map((x) => (x === null ? '' : String(x))).join(', ');
   }
-  return String(va).localeCompare(String(vb)) * dir;
+  return v;
+}
+
+function compareRawValues(va: unknown, vb: unknown, dir: number): number {
+  const a = normalizeSortableValue(va);
+  const b = normalizeSortableValue(vb);
+  if (a === b) return 0;
+  if (a === undefined || a === null) return 1;
+  if (b === undefined || b === null) return -1;
+  if (typeof a === 'number' && typeof b === 'number') {
+    return (a - b) * dir;
+  }
+  return String(a).localeCompare(String(b)) * dir;
 }
 
 function rawItemMatchesQuery(item: unknown, columns: string[], indexLabel: string, q: string): boolean {
@@ -419,7 +538,10 @@ function rawItemMatchesQuery(item: unknown, columns: string[], indexLabel: strin
       const col = columns[i];
       if (col.toLowerCase().includes(q)) return true;
       const val = item[col];
-      if (val !== undefined && formatPrimitivePreview(val, 80).toLowerCase().includes(q)) {
+      if (val === undefined) continue;
+      if (isPrimitiveArray(val)) {
+        if (val.some((x) => String(x).toLowerCase().includes(q))) return true;
+      } else if (formatPrimitivePreview(val, 80).toLowerCase().includes(q)) {
         return true;
       }
     }
@@ -495,15 +617,12 @@ export function buildPagedTableModel(
           for (const col of columns) {
             if (Object.prototype.hasOwnProperty.call(item, col)) {
               const cellVal = item[col];
-              cells[col] = {
-                key: col,
-                path: formatPathSegment(rowPath, col),
-                value: cellVal,
-                type: getJsonType(cellVal),
-                preview: formatPrimitivePreview(cellVal, 80),
-                expandable: isExpandable(cellVal),
-                drillSegment: col,
-              };
+              cells[col] = buildCellDisplay(
+                col,
+                formatPathSegment(rowPath, col),
+                cellVal,
+                col,
+              );
             } else {
               cells[col] = {
                 key: col,

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.3 - 2026-12-04
+
+### Added
+- **Column Resizing**: Drag the right edge of any Table header to widen or narrow columns (min 60px); double-click the edge to reset width (or use `Reset Columns`).
+- **Inline Primitive Array Chips**: Short primitive arrays (e.g. `os_types`, `tags`) now render directly as clickable tag chips in Table cells, with direct search/sort support and readable CSV export.
+- **Object Array Summaries**: Nested object array pills now include a concise first-item preview (e.g. `[1] file.hash.sha256`).
+- **Clean Type Badges in Drill-Down Views**: Replaced the redundant `Type` column in object/primitive tables with subtle pure-English inline badges (`string`, `json string`, `string array`, `object array`, `nested array`, `object map`, `array map`, etc.) so CSV exports stay strictly true to source fields.
+
+### Fixed & Improved
+- Improved contrast of expandable pills across dark VS Code themes (`--vscode-textLink-foreground`).
+- Lazy type-label computation (skipped in multi-row `records` and CSV export paths) and full primitive-array validation to prevent `[object Object]` in long mixed arrays.
+- Guaranteed cleanup of window resize listeners if the Table view unmounts mid-drag.
+
 ## 0.1.2 - 2026-12-03
 
 ### Added

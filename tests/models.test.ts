@@ -5,6 +5,7 @@ import {
   buildPagedTableModel,
   buildTableModel,
   computeVisibleColumns,
+  describeValueType,
   findSmartTableTarget,
   moveColumnToFront,
   reorderColumn,
@@ -158,6 +159,74 @@ describe('buildTableModel', () => {
     const lines = csv.split('\r\n');
     expect(lines[0]).toBe('name,id,note,tags');
     expect(lines[1]).toBe('Plain,2,,[]');
-    expect(csv).toContain('"Hello, ""World""",1,"line1\nline2","[""a"",""b""]"');
+    expect(csv).toContain('"Hello, ""World""",1,"line1\nline2","a, b"');
+  });
+
+  it('renders primitive arrays as inline chips and summarizes nested object arrays', () => {
+    const rows = [
+      {
+        os_types: ['macos'],
+        tags: ['policy:all', 'ownerSpaceId:default', 'tier:1', 'extra'],
+        entries: [{ field: 'file.hash.sha256', operator: 'included' }],
+      },
+    ];
+    const res = buildPagedTableModel(rows, '$', { searchQuery: 'macos' });
+    expect(res.totalFilteredRows).toBe(1);
+    expect(res.rows[0].cells.os_types.inlineChips).toEqual(['macos']);
+    expect(res.rows[0].cells.tags.inlineChips).toEqual([
+      'policy:all',
+      'ownerSpaceId:default',
+      'tier:1',
+    ]);
+    expect(res.rows[0].cells.tags.extraChipCount).toBe(1);
+    expect(res.rows[0].cells.entries.preview).toBe('[1] file.hash.sha256');
+    // In records mode, typeLabel is skipped lazily to keep large tables & CSV fast
+    expect(res.rows[0].cells.os_types.typeLabel).toBeUndefined();
+
+    // In object drill-down view, pure-English type labels are populated
+    const objView = buildTableModel(rows[0], '$[0]');
+    expect(objView.columns).toEqual(['Key', 'Value']);
+    const osRow = objView.rows.find((r) => r.cells.Key.value === 'os_types')!;
+    const entriesRow = objView.rows.find((r) => r.cells.Key.value === 'entries')!;
+    expect(osRow.cells.Value.typeLabel).toBe('string array');
+    expect(entriesRow.cells.Value.typeLabel).toBe('object array');
+  });
+
+  it('never produces [object Object] in CSV for mixed arrays longer than 20 items', () => {
+    const mixed = [...Array.from({ length: 22 }, (_, i) => `item-${i}`), { nested: true }];
+    const csv = exportTableToCsv([{ id: 1, mixed }], '$');
+    expect(csv).not.toContain('[object Object]');
+    expect(csv).toContain('{""nested"":true}]"');
+  });
+
+  it('exports 10,000-row table to CSV quickly without type-probing overhead', () => {
+    const big = Array.from({ length: 10_000 }, (_, i) => ({
+      id: i,
+      payload: `{"k":${i}}`,
+      tags: ['a', 'b'],
+    }));
+    const start = Date.now();
+    const csv = exportTableToCsv(big, '$');
+    const elapsed = Date.now() - start;
+    expect(csv.split('\r\n')).toHaveLength(10_001);
+    expect(elapsed).toBeLessThan(600);
+  });
+
+  it('produces pure-English type labels for all JSON container shapes', () => {
+    expect(describeValueType('hello')).toBe('string');
+    expect(describeValueType('{"a":1}')).toBe('json string');
+    expect(describeValueType(42)).toBe('number');
+    expect(describeValueType(true)).toBe('boolean');
+    expect(describeValueType(null)).toBe('null');
+    expect(describeValueType([])).toBe('array');
+    expect(describeValueType(['a', 1])).toBe('array');
+    expect(describeValueType(['linux', 'macos'])).toBe('string array');
+    expect(describeValueType([1, 2])).toBe('number array');
+    expect(describeValueType([true, false])).toBe('boolean array');
+    expect(describeValueType([{ a: 1 }, { a: 2 }])).toBe('object array');
+    expect(describeValueType([[1], [2]])).toBe('nested array');
+    expect(describeValueType({ id: 1, name: 'x' })).toBe('object');
+    expect(describeValueType({ us: { ip: '1.1.1.1' }, eu: { ip: '2.2.2.2' } })).toBe('object map');
+    expect(describeValueType({ allow: ['a'], deny: ['b'] })).toBe('array map');
   });
 });

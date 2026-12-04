@@ -679,7 +679,7 @@ body,
   background: var(--jv-panel-bg);
   border-bottom: 1px solid var(--jv-border);
   border-right: 1px solid var(--jv-border);
-  padding: 6px 10px;
+  padding: 6px 12px 6px 10px;
   text-align: left;
   font-weight: 600;
   white-space: nowrap;
@@ -694,6 +694,36 @@ body,
 .jv-table thead th.jv-th-drag-over {
   box-shadow: inset 2px 0 0 var(--vscode-textLink-foreground, #4daafc);
   background: rgba(77, 170, 252, 0.14);
+}
+
+.jv-th-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.jv-th-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jv-col-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 3;
+}
+
+.jv-col-resizer:hover,
+.jv-col-resizer:active {
+  background: var(--vscode-textLink-foreground, #4daafc);
+  opacity: 0.7;
 }
 
 /* Column Manager Popover & Header Context Menu */
@@ -839,18 +869,105 @@ body,
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 1px 6px;
+  padding: 1px 7px;
   border-radius: 4px;
-  background: var(--jv-badge-bg);
-  color: var(--jv-accent);
-  border: 1px solid transparent;
+  background: rgba(77, 170, 252, 0.12);
+  color: var(--vscode-textLink-foreground, #4daafc);
+  border: 1px solid rgba(77, 170, 252, 0.32);
   cursor: pointer;
   font-family: inherit;
   font-size: 11px;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .jv-expand-pill:hover {
-  border-color: var(--jv-accent);
+  background: rgba(77, 170, 252, 0.22);
+  border-color: var(--vscode-textLink-foreground, #4daafc);
+}
+
+.jv-chip-list {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.jv-chip-list.clickable {
+  cursor: pointer;
+}
+
+.jv-chip-list.clickable:hover .jv-chip {
+  border-color: var(--vscode-textLink-foreground, #4daafc);
+  background: rgba(77, 170, 252, 0.22);
+}
+
+.jv-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(77, 170, 252, 0.14);
+  border: 1px solid rgba(77, 170, 252, 0.32);
+  color: var(--jv-fg);
+  font-size: 11px;
+  line-height: 16px;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.vscode-light .jv-chip {
+  background: rgba(4, 81, 165, 0.08);
+  border-color: rgba(4, 81, 165, 0.25);
+}
+
+.jv-chip-more {
+  cursor: pointer;
+  color: var(--vscode-textLink-foreground, #4daafc);
+  font-weight: 600;
+  font-family: inherit;
+}
+
+.jv-chip-more:hover {
+  border-color: var(--vscode-textLink-foreground, #4daafc);
+}
+
+.jv-val-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: middle;
+}
+
+.jv-val-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jv-type-tag {
+  font-family: var(--vscode-font-family, sans-serif);
+  font-size: 10px;
+  line-height: 15px;
+  padding: 0 6px;
+  border-radius: 3px;
+  color: var(--jv-muted);
+  background: var(--jv-badge-bg);
+  opacity: 0.85;
+  user-select: none;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* Status Bar */

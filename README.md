@@ -29,11 +29,12 @@ Format, visualize (**Graph** & **Table** views), and query **JSON** and **JSONL 
 ![Table View](assets/screenshot-table.png)
 
 - **Smart Focus**: Automatically detects and focuses nested data arrays in API responses (e.g. `$.data`, `$[0].data`, `$.hits.hits`) while keeping outer pagination fields (`page`, `per_page`, `total`) visible in the Context strip. Click `$ (Root)` anytime to return to the wrapper.
-- **Column Reordering & Hiding**:
+- **Column Resizing, Reordering & Hiding**:
+  - **Drag** the right edge of any column header to resize (double-click edge to reset width).
   - **Drag** any column header to reorder columns.
   - **Right-click** any column header to **Hide**, **Move to Front**, **Show All Columns**, or **Reset**.
   - Click **Columns** in the table bar to search, toggle visibility, pin, or drag-reorder columns in bulk.
-- **Nested Drill-Down & Copy**: Click nested `{...}` / `[...]` pills to drill down with breadcrumbs; double-click any cell to copy its value.
+- **Readable Inline Arrays & Nested Drill-Down**: Primitive arrays (`tags`, `os_types`) render directly as clickable chips with search/sort support; object arrays display concise summaries (e.g. `[1] file.hash.sha256`); drill-down views use clean pure-English type badges (`string array`, `object array`, `json string`, `object map`, etc.). Double-click any cell to copy its value.
 - **Export to CSV**: Click **CSV** in the table bar to **Save as `.csv`** (Excel-friendly UTF-8 BOM), **Open CSV in Tab**, or **Copy CSV** — preserving your visible columns, custom column order, filter, and sort.
 
 ### 3. Built-in `jq` Querying (CLI + Bundled WASM Fallback)
